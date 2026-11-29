@@ -42,13 +42,16 @@
 
 ### ขั้นตอนการรัน
 ```bash
-# 1. ติดตั้ง dependencies
+# 1. เข้าไปที่โฟลเดอร์ Mockup
+cd Mockup
+
+# 2. ติดตั้ง dependencies
 npm install
 
-# 2. รันเซิร์ฟเวอร์พัฒนา (Development)
+# 3. รันเซิร์ฟเวอร์พัฒนา (Development)
 npm run dev
 
-# 3. ตรวจสอบ TypeScript และ Build สำหรับ Production
+# 4. ตรวจสอบ TypeScript และ Build สำหรับ Production
 npm run build
 ```
 

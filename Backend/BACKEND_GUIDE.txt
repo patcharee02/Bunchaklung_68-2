@@ -1,0 +1,114 @@
+================================================================================
+คู่มืออธิบายระบบ BACKEND : บัญชาคลัง ERP (Banchaklang B2B Wholesale & Inventory)
+================================================================================
+
+1. ภาพรวมเทคโนโลยี (Tech Stack)
+--------------------------------------------------------------------------------
+- Framework   : FastAPI (Python)
+- ORM / Model : SQLModel (ผสาน SQLAlchemy + Pydantic v2 ในโมเดลเดียว)
+- Database    : PostgreSQL (ใช้ Driver: psycopg v3)
+- Auth / Sec  : JWT (PyJWT) + Bcrypt Password Hashing
+- Config      : python-dotenv (.env)
+
+2. โครงสร้างไฟล์ภายในโฟลเดอร์ Backend/
+--------------------------------------------------------------------------------
+Backend/
+├── requirements.txt       : รายการแพ็กเกจ Python ที่ต้องติดตั้งทั้งหมด
+├── .env.example           : ตัวอย่างไฟล์ตั้งค่าการเชื่อมต่อ PostgreSQL และ SECRET_KEY
+├── ER_DIAGRAM.md          : เอกสารอธิบาย ER-Diagram และ Constraints ของฐานข้อมูล
+├── er_diagram.drawio      : ไฟล์ ER-Diagram สำหรับเปิดดู/แก้ไขในโปรแกรม draw.io
+├── BACKEND_GUIDE.txt      : ไฟล์คู่มืออธิบายระบบ Backend ฉบับนี้
+└── app/
+    ├── __init__.py        : กำหนดให้ app เป็น Python Package
+    ├── database.py        : ตั้งค่า Engine เชื่อมต่อ PostgreSQL, ฟังก์ชันสร้างตาราง
+    │                        (create_db_and_tables), และ SessionDep (1 Session ต่อ 1 Request)
+    ├── models.py          : นิยามตารางฐานข้อมูล 12 ตารางด้วย SQLModel (table=True)
+    │                        และ Request/Response Schemas สำหรับ API
+    ├── seed.py            : ข้อมูลเริ่มต้นอัตโนมัติ (Admin/Staff, สินค้า 4 รายการ, ลูกค้า)
+    └── main.py            : จุดเริ่มต้น FastAPI App, ตั้งค่า CORS, Lifespan, และ API Endpoints
+
+3. โครงสร้างฐานข้อมูล 12 ตาราง (PostgreSQL Tables ใน app/models.py)
+--------------------------------------------------------------------------------
+[กลุ่มที่ 1: ผู้ใช้งานและสิทธิ์ (RBAC)]
+  1) staff_users        : เก็บข้อมูลเจ้าหน้าที่ (admin, wh_staff1, sales_staff1),
+                          รหัสผ่านแบบเข้ารหัส (password_hash), ตำแหน่ง (role), สถานะ (active)
+  2) staff_permissions  : เก็บสิทธิ์การเข้าถึงเมนูรายบุคคล (view_key) เชื่อมกับ staff_users
+
+[กลุ่มที่ 2: คลังสินค้า (Inventory)]
+  3) products           : เก็บข้อมูลสินค้า, รหัส SKU (ห้ามซ้ำ), หน่วยนับ ('แพ็ค' อย่างเดียว),
+                          ราคาต่อหน่วย (NUMERIC 12,2), ยอด good_stock และ damaged_stock
+  4) stock_ins          : เก็บประวัติการรับสินค้าเข้าคลัง (Stock-In History) พร้อมผู้บันทึกและหมายเหตุ
+
+[กลุ่มที่ 3: ลูกค้าองค์กร (CRM)]
+  5) customers          : เก็บข้อมูลนิติบุคคลตาม ภ.พ.20 (ชื่อ, เลขภาษี 13 หลัก, สาขา, รูปแบบ VAT,
+                          ที่อยู่ออกบิล, ที่อยู่จัดส่ง, ผู้ติดต่อ, เบอร์โทร)
+
+[กลุ่มที่ 4: เอกสารขายส่ง 5 ขั้นตอน]
+  6) quotations         : ใบเสนอราคา (QT) เก็บเลขที่เอกสาร, เลข PO ลูกค้า (ห้ามซ้ำ), สถานะ
+  7) quotation_items    : รายการสินค้าในใบเสนอราคาแต่ละใบ
+  8) invoices           : ใบแจ้งหนี้ (INV) แปลงมาจาก QT พร้อมคำนวณวันครบกำหนดชำระ (due_date)
+  9) invoice_items      : รายการสินค้าในใบแจ้งหนี้ (ติดตาม qty_ordered และ qty_delivered)
+ 10) delivery_slips     : ใบส่งของ (DO) ใช้ตัดสต็อกพร้อมขาย รองรับ NORMAL/PARTIAL/BACKORDER/CLAIM
+ 11) delivery_slip_items: รายการสินค้าในใบส่งของ (เก็บ qty_shipped, qty_accepted, qty_damaged)
+ 12) receipts           : ใบเสร็จรับเงิน/ใบกำกับภาษี (RC) เก็บยอดรับชำระ, ช่องทาง, และ slip_ref
+
+4. สรุป API Endpoints ทั้งหมด (ใน app/main.py)
+--------------------------------------------------------------------------------
+[Auth & Staff RBAC]
+- POST   /api/auth/login                  : ตรวจสอบ Username/Password และคืน JWT Token + สิทธิ์เมนู
+- GET    /api/staff                       : ดึงรายชื่อพนักงานทั้งหมดพร้อมสิทธิ์รายเมนู
+- POST   /api/staff                       : เพิ่มพนักงานใหม่และกำหนดสิทธิ์เริ่มต้นตามตำแหน่ง
+- PATCH  /api/staff/{staff_id}/permissions: แก้ไขตำแหน่งและสิทธิ์รายเมนู (allowed_views)
+- PATCH  /api/staff/{staff_id}/status     : เปิดใช้งานหรือระงับบัญชีพนักงาน
+
+[Products & Stock-In]
+- GET    /api/products                    : ดึงรายการสินค้าในคลังทั้งหมด
+- POST   /api/products                    : เพิ่มสินค้าใหม่ (รัน SKU อัตโนมัติตาม Prefix และล็อกหน่วย 'แพ็ค')
+- PATCH  /api/products/{product_id}       : แก้ไขข้อมูลสินค้า (Admin)
+- GET    /api/products/{product_id}/stock-ins : ดูประวัติการรับเข้าสินค้าเฉพาะสินค้านั้น
+- POST   /api/products/{product_id}/dispose-damaged : ตัดจำหน่าย/เคลมยอดสินค้าชำรุดเป็น 0
+- GET    /api/stock-ins                   : ดูประวัติการรับของเข้าทั้งหมด
+- POST   /api/stock-ins                   : บันทึกรับของเข้าคลัง (เพิ่ม good_stock + บันทึก stock_ins)
+
+[Customers (CRM)]
+- GET    /api/customers                   : ดึงฐานข้อมูลลูกค้าองค์กรทั้งหมด
+- POST   /api/customers                   : เพิ่มฐานข้อมูลลูกค้าองค์กรใหม่
+
+[Quotations, Invoices, Deliveries & Receipts]
+- GET    /api/quotations                  : ดึงรายการใบเสนอราคาทั้งหมด
+- POST   /api/quotations                  : สร้างใบเสนอราคาใหม่ (รัน PO อัตโนมัติ, คำนวณ VAT, ไม่ตัดสต็อก)
+- POST   /api/quotations/{qt_id}/cancel   : ยกเลิกใบเสนอราคา (เฉพาะสถานะ PENDING)
+- POST   /api/quotations/{qt_id}/convert  : แปลง QT เป็น INV พร้อมคำนวณ due_date (+7/+14/+30 วัน)
+- GET    /api/invoices                    : ดึงรายการใบแจ้งหนี้ทั้งหมด
+- GET    /api/deliveries                  : ดึงรายการใบส่งของทั้งหมด
+- POST   /api/deliveries                  : ออกใบส่งของตัดสต็อก (ใช้ Row Lock ป้องกันสต็อกติดลบ)
+- POST   /api/deliveries/{del_id}/damage  : แจ้งของชำรุดระหว่างขนส่ง (เพิ่ม damaged_stock)
+- POST   /api/deliveries/{del_id}/claim   : ออกใบส่งของล็อตเคลมทดแทน (ตัด good_stock)
+- GET    /api/receipts                    : ดึงรายการใบเสร็จรับเงินทั้งหมด
+- POST   /api/receipts                    : รับชำระเงินและออกใบเสร็จ RC (หัก remaining_balance)
+
+5. กฎสำคัญทางเทคนิคและการป้องกันข้อผิดพลาดฝั่ง Backend
+--------------------------------------------------------------------------------
+1. Single Point of Stock Deduction + Row-Level Locking:
+   - การตัดสต็อกเกิดขึ้นเฉพาะตอนออกใบส่งของ (DO) และ DO เคลมเท่านั้น
+   - ใช้คำสั่ง .with_for_update() เพื่อล็อกแถวสินค้าใน PostgreSQL ระหว่างทำ Transaction
+     ป้องกันปัญหาพนักงานกดส่งของพร้อมกันแล้วสต็อกติดลบ
+2. ความแม่นยำทางการเงิน:
+   - ใช้ Decimal ของ Python ร่วมกับ NUMERIC(12, 2) ของ PostgreSQL และปัดเศษแบบ ROUND_HALF_UP
+3. รหัสอัตโนมัติ (Auto-Generation):
+   - Auto-SKU : ST-BK-001, ST-PP-001, ST-PN-001, ST-OF-001
+   - Auto-PO  : PO-001, PO-002, ...
+4. ความปลอดภัยของรหัสผ่าน:
+   - เข้ารหัสรหัสผ่านพนักงานด้วย bcrypt (ไม่เก็บรหัสผ่านเป็นข้อความธรรมดา)
+
+6. ขั้นตอนการติดตั้งและรันใช้งาน Backend
+--------------------------------------------------------------------------------
+ขั้นที่ 1: สร้างฐานข้อมูลใน PostgreSQL ชื่อ "banchaklang_erp"
+ขั้นที่ 2: คัดลอกไฟล์ Backend/.env.example เป็น Backend/.env และแก้รหัสผ่าน PostgreSQL ให้ตรงเครื่อง
+ขั้นที่ 3: เปิด Terminal แล้วรันคำสั่ง:
+   cd Backend
+   pip install -r requirements.txt
+   fastapi dev app/main.py
+ขั้นที่ 4: เปิดเบราว์เซอร์ไปที่ http://127.0.0.1:8000/docs เพื่อทดสอบ API ผ่าน Swagger UI
+
+================================================================================

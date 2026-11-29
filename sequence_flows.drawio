@@ -1,0 +1,339 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.7.17">
+  <diagram id="flow-1-login" name="Flow 1 - Login &amp; RBAC">
+    <mxGraphModel dx="1422" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="620" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="f1-title" value="Flow 1: การเข้าสู่ระบบเจ้าหน้าที่และตรวจสอบสิทธิ์ (Staff Login &amp; RBAC)" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="180" y="20" width="740" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f1-l1" value="เจ้าหน้าที่&#xa;(Admin / Staff)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="70" width="130" height="480" as="geometry" />
+        </mxCell>
+        <mxCell id="f1-l2" value="StaffLoginScreen" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#f1f5f9;strokeColor=#475569;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="70" width="130" height="480" as="geometry" />
+        </mxCell>
+        <mxCell id="f1-l3" value="AppContext&#xa;(Auth &amp; RBAC)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#fef3c7;strokeColor=#d97706;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="580" y="70" width="140" height="480" as="geometry" />
+        </mxCell>
+        <mxCell id="f1-l4" value="ErpPortal&#xa;(Sidebar &amp; Views)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#dcfce7;strokeColor=#16a34a;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="850" y="70" width="140" height="480" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f1-m1" value="1. กรอก Username และ Password" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="145" y="150" as="sourcePoint"/><mxPoint x="395" y="150" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f1-m2" value="2. เรียก login(username, password)" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="395" y="190" as="sourcePoint"/><mxPoint x="650" y="190" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f1-m3" value="3. ตรวจสอบใน staffList และสถานะ active" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="650" y="230" as="sourcePoint"/><mxPoint x="650" y="260" as="targetPoint"/><Array as="points"><mxPoint x="720" y="230"/><mxPoint x="720" y="260"/></Array></mxGeometry>
+        </mxCell>
+
+        <mxCell id="f1-alt1" value="[กรณีผ่าน] active = true" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="100" y="285" width="880" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f1-m4" value="4. ส่ง allowedViews ของพนักงานไปแสดงเมนูที่อนุญาต" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="650" y="340" as="sourcePoint"/><mxPoint x="920" y="340" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f1-m5" value="5. แสดงหน้าแรกตามสิทธิ์ของพนักงาน" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="920" y="380" as="sourcePoint"/><mxPoint x="145" y="380" as="targetPoint"/></mxGeometry>
+        </mxCell>
+
+        <mxCell id="f1-alt2" value="[กรณีไม่ผ่าน] รหัสผิด หรือ บัญชีถูกระงับ (active = false)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe4e6;strokeColor=#e11d48;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="100" y="420" width="880" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f1-m6" value="6. แจ้งเตือน Error บนหน้า Login" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="650" y="475" as="sourcePoint"/><mxPoint x="145" y="475" as="targetPoint"/></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="flow-2-inventory" name="Flow 2 - คลังสินค้า &amp; Stock-In">
+    <mxGraphModel dx="1422" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="f2-title" value="Flow 2: จัดการสินค้า (Auto-SKU / หน่วยแพ็ค), รับของเข้าคลัง และดู Stock-In History" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="140" y="20" width="820" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f2-l1" value="Admin / Warehouse" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffedd5;strokeColor=#ea580c;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="70" width="140" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="f2-l2" value="ErpPortal&#xa;(Good Stock / Stock-In)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="70" width="160" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="f2-l3" value="ErpModals /&#xa;ProductDetailModal" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#fef3c7;strokeColor=#d97706;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="610" y="70" width="150" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="f2-l4" value="AppContext&#xa;(State / Storage)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#f1f5f9;strokeColor=#475569;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="870" y="70" width="140" height="630" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f2-g1" value="A. เพิ่มสินค้าใหม่ (เฉพาะ Admin)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="140" width="930" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f2-m1" value="1. กด &quot;เพิ่มสินค้าใหม่&quot; และเลือก Prefix (ST-BK / ST-PP / ST-PN / ST-OF)" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="150" y="190" as="sourcePoint"/><mxPoint x="685" y="190" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f2-m2" value="2. รันเลข SKU อัตโนมัติ (-001, -002...) + ล็อกหน่วย &quot;แพ็ค&quot;" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="685" y="225" as="sourcePoint"/><mxPoint x="940" y="225" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f2-m3" value="3. เพิ่มสินค้าลง products และอัปเดตตาราง Good Stock" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="940" y="260" as="sourcePoint"/><mxPoint x="150" y="260" as="targetPoint"/></mxGeometry>
+        </mxCell>
+
+        <mxCell id="f2-g2" value="B. บันทึกรับสินค้าเข้าคลัง (Stock-In)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="295" width="930" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f2-m4" value="4. กด &quot;บันทึกรับของเข้าคลัง&quot; เลือกสินค้า, จำนวน, หมายเหตุ" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="150" y="345" as="sourcePoint"/><mxPoint x="685" y="345" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f2-m5" value="5. เพิ่ม good_stock (+qty) และบันทึกใน stockIns" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="685" y="380" as="sourcePoint"/><mxPoint x="940" y="380" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f2-m6" value="6. แสดงรายการรับเข้าใหม่ในตาราง Stock-In" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="940" y="415" as="sourcePoint"/><mxPoint x="150" y="415" as="targetPoint"/></mxGeometry>
+        </mxCell>
+
+        <mxCell id="f2-g3" value="C. ดูประวัติการรับเข้าสินค้า (Stock-In History)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="450" width="930" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f2-m7" value="7. คลิกชื่อสินค้า หรือปุ่ม &quot;ดูประวัติรับเข้า&quot; ในหน้า Good Stock" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="150" y="505" as="sourcePoint"/><mxPoint x="420" y="505" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f2-m8" value="8. กรองประวัติ stockIns ตาม productId" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="540" as="sourcePoint"/><mxPoint x="685" y="540" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f2-m9" value="9. แสดงหน้าต่างเฉพาะตาราง Stock-In History ของสินค้านั้น" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="685" y="580" as="sourcePoint"/><mxPoint x="150" y="580" as="targetPoint"/></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="flow-3-crm-qt-inv" name="Flow 3 - CRM, QT &amp; INV">
+    <mxGraphModel dx="1422" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="f3-title" value="Flow 3: ฐานข้อมูลลูกค้า (CRM), ใบเสนอราคา (QT / Auto-PO / ยกเลิก) และแปลงเป็นใบแจ้งหนี้ (INV)" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=15;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="120" y="20" width="860" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f3-l1" value="Sales / Admin" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#dcfce7;strokeColor=#16a34a;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="70" width="130" height="640" as="geometry" />
+        </mxCell>
+        <mxCell id="f3-l2" value="ErpModals&#xa;(CRM / New QT)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="70" width="140" height="640" as="geometry" />
+        </mxCell>
+        <mxCell id="f3-l3" value="AppContext&#xa;(State / PO Engine)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#f1f5f9;strokeColor=#475569;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="610" y="70" width="150" height="640" as="geometry" />
+        </mxCell>
+        <mxCell id="f3-l4" value="DocumentPreview&#xa;(QT / INV PDF)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#e0e7ff;strokeColor=#4f46e5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="870" y="70" width="140" height="640" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f3-g1" value="A. เพิ่มฐานข้อมูลลูกค้าองค์กร (CRM)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#475569;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="140" width="930" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f3-m1" value="1. กด &quot;เพิ่มฐานข้อมูลลูกค้าใหม่&quot; กรอกข้อมูล ภ.พ.20 และที่อยู่" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="145" y="190" as="sourcePoint"/><mxPoint x="410" y="190" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f3-m2" value="2. บันทึก Customer ใหม่ลง State" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="410" y="220" as="sourcePoint"/><mxPoint x="685" y="220" as="targetPoint"/></mxGeometry>
+        </mxCell>
+
+        <mxCell id="f3-g2" value="B. สร้างใบเสนอราคา (QT) - รันเลข PO-001 อัตโนมัติ (ยังไม่ตัดสต็อก)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="255" width="930" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f3-m3" value="3. เลือกลูกค้า, สินค้า, VAT, เงื่อนไขชำระ (ระบบล็อก PO-00X อัตโนมัติ)" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="145" y="305" as="sourcePoint"/><mxPoint x="410" y="305" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f3-m4" value="4. คำนวณ VAT และบันทึก QT (สถานะ PENDING)" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="410" y="340" as="sourcePoint"/><mxPoint x="685" y="340" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f3-m5" value="5. กดดูตัวอย่างพิมพ์ QT (ธีม Navy, ยืนราคา 15 วัน)" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="685" y="375" as="sourcePoint"/><mxPoint x="940" y="375" as="targetPoint"/></mxGeometry>
+        </mxCell>
+
+        <mxCell id="f3-g3" value="C. การตัดสินใจต่อบน QT (ยกเลิก หรือ แปลงเป็นใบแจ้งหนี้ INV)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0e7ff;strokeColor=#4f46e5;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="410" width="930" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f3-m6" value="[กรณียกเลิก] กด &quot;ยกเลิก&quot; -&gt; อัปเดต QT เป็น CANCELLED (ห้ามแปลงเป็น INV)" style="endArrow=classic;html=1;fontSize=11;strokeColor=#e11d48;fontColor=#be123c;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="145" y="465" as="sourcePoint"/><mxPoint x="685" y="465" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f3-m7" value="[กรณีอนุมัติ] กด &quot;แปลงเป็น INV&quot;" style="endArrow=classic;html=1;fontSize=11;strokeColor=#4f46e5;fontColor=#4338ca;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="145" y="515" as="sourcePoint"/><mxPoint x="685" y="515" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f3-m8" value="6. สร้าง INV + คำนวณ Due Date (+7 / +14 / +30 วัน)" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="685" y="555" as="sourcePoint"/><mxPoint x="685" y="585" as="targetPoint"/><Array as="points"><mxPoint x="755" y="555"/><mxPoint x="755" y="585"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="f3-m9" value="7. พิมพ์ใบแจ้งหนี้ INV (ธีม Indigo, แสดง Due Date &amp; เลขบัญชีธนาคาร)" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="685" y="625" as="sourcePoint"/><mxPoint x="940" y="625" as="targetPoint"/></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="flow-4-delivery" name="Flow 4 - ส่งของตัดสต็อก (DO &amp; LABEL)">
+    <mxGraphModel dx="1422" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="620" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="f4-title" value="Flow 4: การออกใบส่งของตัดสต็อก (DO) และพิมพ์ใบปะหน้าพัสดุ (LABEL)" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="160" y="20" width="780" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f4-l1" value="Warehouse / Admin" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffedd5;strokeColor=#ea580c;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="70" width="140" height="480" as="geometry" />
+        </mxCell>
+        <mxCell id="f4-l2" value="ErpModals&#xa;(New Delivery)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="70" width="140" height="480" as="geometry" />
+        </mxCell>
+        <mxCell id="f4-l3" value="AppContext&#xa;(Stock Deduction)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#f1f5f9;strokeColor=#475569;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="70" width="150" height="480" as="geometry" />
+        </mxCell>
+        <mxCell id="f4-l4" value="DocumentPreview&#xa;(DO &amp; LABEL)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#fef3c7;strokeColor=#d97706;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="860" y="70" width="150" height="480" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f4-m1" value="1. กด &quot;ส่งของตัดสต็อก&quot; บนใบแจ้งหนี้ INV และระบุจำนวนส่ง" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="150" y="150" as="sourcePoint"/><mxPoint x="410" y="150" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f4-m2" value="2. เรียก createDeliverySlip(invId, shipQty)" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="410" y="185" as="sourcePoint"/><mxPoint x="675" y="185" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f4-m3" value="3. ตรวจสอบ good_stock &gt;= shipQty" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="675" y="215" as="sourcePoint"/><mxPoint x="675" y="245" as="targetPoint"/><Array as="points"><mxPoint x="745" y="215"/><mxPoint x="745" y="245"/></Array></mxGeometry>
+        </mxCell>
+
+        <mxCell id="f4-alt1" value="[สต็อกพร้อมขายเพียงพอ] Single Point of Stock Deduction" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="270" width="930" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f4-m4" value="4. ตัด good_stock (-shipQty) + สร้าง DO + อัปเดต INV.deliveryStatus" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="675" y="325" as="sourcePoint"/><mxPoint x="675" y="355" as="targetPoint"/><Array as="points"><mxPoint x="760" y="325"/><mxPoint x="760" y="355"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="f4-m5" value="5. พิมพ์ใบส่งของ DO (ไม่แสดงราคา) หรือ ใบปะหน้ากล่อง LABEL" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="675" y="395" as="sourcePoint"/><mxPoint x="935" y="395" as="targetPoint"/></mxGeometry>
+        </mxCell>
+
+        <mxCell id="f4-alt2" value="[สต็อกไม่เพียงพอ] good_stock &lt; shipQty" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe4e6;strokeColor=#e11d48;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="430" width="930" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f4-m6" value="6. แจ้งเตือน &quot;ไม่สามารถส่งของได้ สต็อกพร้อมขายไม่พอ&quot;" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="675" y="485" as="sourcePoint"/><mxPoint x="150" y="485" as="targetPoint"/></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="flow-5-claim" name="Flow 5 - แจ้งชำรุด &amp; เคลม">
+    <mxGraphModel dx="1422" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="f5-title" value="Flow 5: การแจ้งของชำรุดระหว่างขนส่ง, ออก DO เคลม และตัดจำหน่ายคลังชำรุด" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="150" y="20" width="800" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f5-l1" value="Warehouse / Admin" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffedd5;strokeColor=#ea580c;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="70" width="140" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="f5-l2" value="ErpPortal / Modals&#xa;(DO / Damaged)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="70" width="150" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="f5-l3" value="AppContext&#xa;(Good &amp; Damaged Stock)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffe4e6;strokeColor=#e11d48;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="720" y="70" width="170" height="460" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f5-m1" value="1. กด &quot;แจ้งชำรุด&quot; บนใบ DO และกรอกจำนวนที่ลูกค้ารับจริง" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="150" y="150" as="sourcePoint"/><mxPoint x="455" y="150" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f5-m2" value="2. คำนวณ damagedQty = qtyShipped - qtyAccepted" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="185" as="sourcePoint"/><mxPoint x="805" y="185" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f5-m3" value="3. บวกเข้า damaged_stock และตั้งสถานะ DO = DAMAGED_REPORTED" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="805" y="220" as="sourcePoint"/><mxPoint x="150" y="220" as="targetPoint"/></mxGeometry>
+        </mxCell>
+
+        <mxCell id="f5-g1" value="ส่งของทดแทนล็อตเคลม (Claim Delivery)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="255" width="820" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f5-m4" value="4. กด &quot;ออก DO เคลม (+damagedQty)&quot;" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="150" y="310" as="sourcePoint"/><mxPoint x="805" y="310" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f5-m5" value="5. ตัด good_stock เพื่อส่งทดแทน + สร้าง DO ประเภท CLAIM" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="805" y="350" as="sourcePoint"/><mxPoint x="150" y="350" as="targetPoint"/></mxGeometry>
+        </mxCell>
+
+        <mxCell id="f5-g2" value="จัดการคลังสินค้าชำรุด (Disposing Damaged Stock)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe4e6;strokeColor=#e11d48;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="385" width="820" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f5-m6" value="6. กด &quot;ตัดจำหน่าย / เคลมผู้ผลิต&quot; ในหน้าคลังชำรุด" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="150" y="440" as="sourcePoint"/><mxPoint x="805" y="440" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f5-m7" value="7. เคลียร์ยอด damaged_stock = 0" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="805" y="475" as="sourcePoint"/><mxPoint x="150" y="475" as="targetPoint"/></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="flow-6-receipt-rbac" name="Flow 6 - รับเงิน (RC) &amp; แก้ไขสิทธิ์">
+    <mxGraphModel dx="1422" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="640" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="f6-title" value="Flow 6: การรับชำระเงิน/ออกใบเสร็จ (RC) และจัดการสิทธิ์พนักงานรายบุคคล (Admin RBAC)" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=15;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="130" y="20" width="840" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f6-l1" value="Sales / Admin" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#dcfce7;strokeColor=#16a34a;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="70" width="130" height="510" as="geometry" />
+        </mxCell>
+        <mxCell id="f6-l2" value="ErpModals&#xa;(Receipt / RBAC)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="70" width="140" height="510" as="geometry" />
+        </mxCell>
+        <mxCell id="f6-l3" value="AppContext&#xa;(State)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#f1f5f9;strokeColor=#475569;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="610" y="70" width="140" height="510" as="geometry" />
+        </mxCell>
+        <mxCell id="f6-l4" value="DocumentPreview&#xa;(RC Tax Invoice)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#dcfce7;strokeColor=#16a34a;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="870" y="70" width="140" height="510" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f6-g1" value="A. รับชำระเงินและออกใบเสร็จรับเงิน/ใบกำกับภาษี (RC) - ไม่ตัดสต็อกซ้ำ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="140" width="930" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f6-m1" value="1. กด &quot;รับเงิน&quot; กรอกยอดชำระ, ช่องทาง และ Slip Ref" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="145" y="190" as="sourcePoint"/><mxPoint x="410" y="190" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f6-m2" value="2. หัก remainingBalance + สร้างใบเสร็จ RC + อัปเดต INV (PARTIAL/PAID)" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="410" y="225" as="sourcePoint"/><mxPoint x="680" y="225" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f6-m3" value="3. พิมพ์ใบเสร็จ RC (ธีม Emerald + Slip Ref + ยอดเงินภาษาไทย)" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="680" y="260" as="sourcePoint"/><mxPoint x="940" y="260" as="targetPoint"/></mxGeometry>
+        </mxCell>
+
+        <mxCell id="f6-g2" value="B. จัดการสิทธิ์พนักงานรายบุคคล (เฉพาะเจ้าของร้าน Admin)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="310" width="930" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="f6-m4" value="4. กด &quot;ดู / แก้ไขสิทธิ์&quot; บนแถวพนักงาน" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="145" y="365" as="sourcePoint"/><mxPoint x="410" y="365" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f6-m5" value="5. เลือกตำแหน่งหลักหรือติ๊กเลือกเมนูรายบุคคล (allowedViews)" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="145" y="405" as="sourcePoint"/><mxPoint x="410" y="405" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f6-m6" value="6. เรียก updateStaffPermissions(staffId, role, allowedViews)" style="endArrow=classic;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="410" y="445" as="sourcePoint"/><mxPoint x="680" y="445" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="f6-m7" value="7. บันทึกสิทธิ์ใหม่ลง staffList และบังคับใช้ทันที" style="endArrow=open;dashed=1;html=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="680" y="485" as="sourcePoint"/><mxPoint x="145" y="485" as="targetPoint"/></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
