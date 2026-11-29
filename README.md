@@ -1,6 +1,6 @@
 # บัญชาคลัง ERP (Banchaklang B2B Wholesale & Inventory Mockup)
 
-ระบบบริหารจัดการคลังสินค้าและเอกสารขายส่งเครื่องเขียน B2B สำหรับเจ้าหน้าที่ภายในองค์กร (Frontend-only Mockup) พัฒนาด้วย **React + TypeScript + Vite + Tailwind CSS** โดยจำลองฐานข้อมูลและการบันทึกสถานะผ่าน `localStorage` บนเบราว์เซอร์
+ระบบบริหารจัดการคลังสินค้าและเอกสารขายส่งเครื่องเขียน B2B สำหรับเจ้าหน้าที่ภายในร้าน (Frontend-only Mockup) พัฒนาด้วย **React + TypeScript + Vite + Tailwind CSS** โดยจำลองฐานข้อมูลและการบันทึกสถานะผ่าน `localStorage` บนเบราว์เซอร์
 
 ---
 
