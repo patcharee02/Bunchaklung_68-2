@@ -1,18 +1,23 @@
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
+from io import BytesIO
 import os
 import re
 import bcrypt
 import jwt
 from fastapi import FastAPI, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from openpyxl import Workbook
 from sqlmodel import select
 
 from .database import SessionDep, create_db_and_tables
 from .models import (
+    ConvertQuotationRequest,
     Customer,
     CustomerCreate,
+    DamagedResolveRequest,
     DeliveryCreate,
     DeliverySlip,
     DeliverySlipItem,
@@ -50,8 +55,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="Banchaklang ERP API",
-    description="Backend API for Banchaklang B2B Wholesale & Inventory System (FastAPI + SQLModel + PostgreSQL)",
+    title="Nongmook ERP API",
+    description="Backend API for Nongmook B2B Wholesale & Inventory System (FastAPI + SQLModel + PostgreSQL)",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -63,6 +68,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/")
+def root():
+    return {
+        "service": "Nongmook Stationery ERP API",
+        "status": "running",
+        "docs": "/docs",
+        "frontend_docker": "http://localhost:9000",
+        "frontend_dev": "http://localhost:5173",
+    }
 
 
 def _calc_vat(raw_total: Decimal, vat_type: str) -> tuple[Decimal, Decimal, Decimal]:
@@ -134,6 +150,23 @@ def login(payload: LoginRequest, session: SessionDep):
     return {"access_token": token, "token_type": "bearer", "user": _staff_to_public(staff)}
 
 
+@app.get("/api/auth/me", response_model=StaffPublic)
+def get_current_staff(session: SessionDep, authorization: str | None = Header(default=None)):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="กรุณาเข้าสู่ระบบ")
+    token = authorization.split(" ", 1)[1].strip()
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        staff_id = int(payload.get("sub", 0))
+    except Exception:
+        raise HTTPException(status_code=401, detail="Token ไม่ถูกต้องหรือหมดอายุ")
+
+    staff = session.get(StaffUser, staff_id)
+    if not staff or not staff.active:
+        raise HTTPException(status_code=401, detail="ไม่พบบัญชีพนักงานหรือบัญชีถูกระงับ")
+    return _staff_to_public(staff)
+
+
 @app.get("/api/staff", response_model=list[StaffPublic])
 def list_staff(session: SessionDep):
     staff_list = session.exec(select(StaffUser)).all()
@@ -184,12 +217,11 @@ def update_staff_permissions(staff_id: int, payload: StaffPermissionsUpdate, ses
     staff.role = payload.role
     staff.role_name = role_names[payload.role]
 
-    for old_perm in list(staff.permissions):
-        session.delete(old_perm)
+    staff.permissions.clear()
     session.flush()
 
     for view_key in dict.fromkeys(payload.allowed_views):
-        session.add(StaffPermission(staff_id=staff.id, view_key=view_key))
+        staff.permissions.append(StaffPermission(staff_id=staff.id, view_key=view_key))
 
     session.add(staff)
     session.commit()
@@ -264,13 +296,54 @@ def get_product_stock_ins(product_id: int, session: SessionDep):
 
 
 @app.post("/api/products/{product_id}/dispose-damaged", response_model=Product)
-def dispose_damaged_stock(product_id: int, session: SessionDep):
-    product = session.get(Product, product_id)
+def dispose_damaged_stock(
+    product_id: int,
+    session: SessionDep,
+    payload: DamagedResolveRequest | None = None,
+):
+    product = session.exec(
+        select(Product).where(Product.id == product_id).with_for_update()
+    ).first()
     if not product:
         raise HTTPException(status_code=404, detail="ไม่พบสินค้า")
-    product.damaged_stock = 0
+
+    if payload is None:
+        return_qty = 0
+        dispose_qty = product.damaged_stock
+    else:
+        return_qty = payload.return_to_good_qty
+        dispose_qty = payload.dispose_qty
+
+    total_resolve = return_qty + dispose_qty
+    if total_resolve <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="กรุณาระบุจำนวนที่นำกลับเข้าคลังหรือเคลียร์ทิ้งอย่างน้อย 1 แพ็ค",
+        )
+    if total_resolve > product.damaged_stock:
+        raise HTTPException(
+            status_code=400,
+            detail=f"จำนวนรวมเกินกว่ายอดสินค้าชำรุดคงเหลือ ({product.damaged_stock} แพ็ค)",
+        )
+
+    product.damaged_stock -= total_resolve
+    product.good_stock += return_qty
     product.updated_at = datetime.now(timezone.utc)
     session.add(product)
+
+    if return_qty > 0:
+        count = len(session.exec(select(StockInRecord.id)).all()) + 1
+        session.add(
+            StockInRecord(
+                doc_no=f"IN-256911-{count:03d}",
+                received_date=date.today(),
+                product_id=product.id,
+                qty=return_qty,
+                created_by_name="ฝ่ายคลังสินค้า",
+                note="คัดแยกจากคลังชำรุดกลับเข้าคลังพร้อมขาย",
+            )
+        )
+
     session.commit()
     session.refresh(product)
     return product
@@ -419,7 +492,11 @@ def cancel_quotation(qt_id: int, session: SessionDep):
 
 
 @app.post("/api/quotations/{qt_id}/convert")
-def convert_quotation_to_invoice(qt_id: int, session: SessionDep):
+def convert_quotation_to_invoice(
+    qt_id: int,
+    session: SessionDep,
+    payload: ConvertQuotationRequest | None = None,
+):
     qt = session.get(Quotation, qt_id)
     if not qt:
         raise HTTPException(status_code=404, detail="ไม่พบใบเสนอราคา")
@@ -427,8 +504,14 @@ def convert_quotation_to_invoice(qt_id: int, session: SessionDep):
         raise HTTPException(status_code=400, detail="ไม่สามารถแปลงใบเสนอราคาที่ไม่อยู่ในสถานะรออนุมัติ")
 
     cust = session.get(Customer, qt.customer_id)
+    chosen_term = payload.payment_term if payload else qt.payment_term
     days_map = {"FULL_PREPAID": 7, "SPLIT_DEPOSIT": 14, "CREDIT_POSTPAID": 30}
-    due = date.today() + timedelta(days=days_map.get(qt.payment_term, 30))
+    due = date.today() + timedelta(days=days_map.get(chosen_term, 30))
+    deposit = (
+        (qt.total_amount * Decimal("0.40")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if chosen_term == "SPLIT_DEPOSIT"
+        else Decimal("0.00")
+    )
     count = len(session.exec(select(Invoice.id)).all()) + 1
 
     inv = Invoice(
@@ -439,8 +522,8 @@ def convert_quotation_to_invoice(qt_id: int, session: SessionDep):
         customer_id=qt.customer_id,
         customer_name=cust.name if cust else "-",
         vat_type=qt.vat_type,
-        payment_term=qt.payment_term,
-        deposit_amount=qt.deposit_amount,
+        payment_term=chosen_term,
+        deposit_amount=deposit,
         discount_amount=qt.discount_amount,
         subtotal=qt.subtotal,
         vat_amount=qt.vat_amount,
@@ -478,6 +561,32 @@ def convert_quotation_to_invoice(qt_id: int, session: SessionDep):
 def list_invoices(session: SessionDep):
     invs = session.exec(select(Invoice).order_by(Invoice.id.desc())).all()
     return [{**i.model_dump(), "items": [it.model_dump() for it in i.items]} for i in invs]
+
+
+@app.patch("/api/invoices/{inv_id}/payment-term")
+def update_invoice_payment_term(
+    inv_id: int,
+    payload: ConvertQuotationRequest,
+    session: SessionDep,
+):
+    inv = session.get(Invoice, inv_id)
+    if not inv:
+        raise HTTPException(status_code=404, detail="ไม่พบใบแจ้งหนี้")
+    if inv.payment_status != "UNPAID":
+        raise HTTPException(status_code=400, detail="เปลี่ยนวิธีชำระได้เฉพาะใบแจ้งหนี้ที่ยังไม่รับชำระเงินเท่านั้น")
+
+    days_map = {"FULL_PREPAID": 7, "SPLIT_DEPOSIT": 14, "CREDIT_POSTPAID": 30}
+    inv.payment_term = payload.payment_term
+    inv.due_date = inv.doc_date + timedelta(days=days_map.get(payload.payment_term, 30))
+    inv.deposit_amount = (
+        (inv.total_amount * Decimal("0.40")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if payload.payment_term == "SPLIT_DEPOSIT"
+        else Decimal("0.00")
+    )
+    session.add(inv)
+    session.commit()
+    session.refresh(inv)
+    return {**inv.model_dump(), "items": [it.model_dump() for it in inv.items]}
 
 
 @app.get("/api/deliveries")
@@ -660,3 +769,268 @@ def create_receipt(payload: ReceiptCreate, session: SessionDep):
     session.commit()
     session.refresh(receipt)
     return receipt
+
+
+# =============================================================================
+# REPORTS: MONTHLY SALES & YEAR-OVER-YEAR COMPARISON
+# =============================================================================
+
+@app.get("/api/reports/sales-summary")
+def get_sales_summary(session: SessionDep, year: int | None = None):
+    target_year = year or date.today().year
+    prev_year = target_year - 1
+    month_names = [
+        "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+        "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.",
+    ]
+
+    receipts = session.exec(select(Receipt)).all()
+
+    cur_monthly = {m: Decimal("0.00") for m in range(1, 13)}
+    prev_monthly = {m: Decimal("0.00") for m in range(1, 13)}
+    cur_counts = {m: 0 for m in range(1, 13)}
+    yearly_totals: dict[int, dict] = {}
+
+    for r in receipts:
+        y = r.doc_date.year
+        m = r.doc_date.month
+        if y not in yearly_totals:
+            yearly_totals[y] = {"year": y, "total_sales": Decimal("0.00"), "receipt_count": 0}
+        yearly_totals[y]["total_sales"] += r.amount_paid
+        yearly_totals[y]["receipt_count"] += 1
+
+        if y == target_year:
+            cur_monthly[m] += r.amount_paid
+            cur_counts[m] += 1
+        elif y == prev_year:
+            prev_monthly[m] += r.amount_paid
+
+    cur_total = sum(cur_monthly.values(), Decimal("0.00"))
+    prev_total = sum(prev_monthly.values(), Decimal("0.00"))
+    yoy_growth = (
+        float(((cur_total - prev_total) / prev_total * 100).quantize(Decimal("0.1")))
+        if prev_total > 0
+        else None
+    )
+
+    return {
+        "year": target_year,
+        "previous_year": prev_year,
+        "current_year_total": cur_total,
+        "previous_year_total": prev_total,
+        "yoy_growth_percent": yoy_growth,
+        "monthly_sales": [
+            {
+                "month": m,
+                "month_name": month_names[m - 1],
+                "current_year_total": cur_monthly[m],
+                "previous_year_total": prev_monthly[m],
+                "receipt_count": cur_counts[m],
+            }
+            for m in range(1, 13)
+        ],
+        "yearly_comparison": sorted(yearly_totals.values(), key=lambda x: x["year"], reverse=True),
+    }
+
+
+@app.get("/api/reports/stock-movement")
+def get_stock_movement_report(
+    session: SessionDep,
+    year: int | None = None,
+    month: int | None = None,
+):
+    target_year = year or date.today().year
+    target_month = month if (month is not None and 1 <= month <= 12) else None
+
+    if target_month is not None:
+        period_start = date(target_year, target_month, 1)
+        next_period_start = (
+            date(target_year + 1, 1, 1)
+            if target_month == 12
+            else date(target_year, target_month + 1, 1)
+        )
+    else:
+        period_start = date(target_year, 1, 1)
+        next_period_start = date(target_year + 1, 1, 1)
+
+    products = session.exec(select(Product).order_by(Product.id)).all()
+    stock_ins = session.exec(select(StockInRecord).order_by(StockInRecord.id.desc())).all()
+    deliveries = session.exec(select(DeliverySlip).order_by(DeliverySlip.id.desc())).all()
+
+    prod_map = {p.id: p for p in products}
+    in_before: dict[int, int] = {p.id: 0 for p in products}
+    out_before: dict[int, int] = {p.id: 0 for p in products}
+    in_period: dict[int, int] = {p.id: 0 for p in products}
+    out_period: dict[int, int] = {p.id: 0 for p in products}
+    movements: list[dict] = []
+
+    for s in stock_ins:
+        if s.received_date < period_start:
+            in_before[s.product_id] = in_before.get(s.product_id, 0) + s.qty
+        elif period_start <= s.received_date < next_period_start:
+            in_period[s.product_id] = in_period.get(s.product_id, 0) + s.qty
+            prod = prod_map.get(s.product_id)
+            movements.append({
+                "date": str(s.received_date),
+                "doc_no": s.doc_no,
+                "movement_type": "รับเข้า (IN)",
+                "product_id": s.product_id,
+                "sku": prod.sku if prod else "-",
+                "product_name": prod.name if prod else f"Product #{s.product_id}",
+                "qty_in": s.qty,
+                "qty_out": 0,
+                "note": s.note or s.created_by_name,
+            })
+
+    for d in deliveries:
+        for it in d.items:
+            if d.doc_date < period_start:
+                out_before[it.product_id] = out_before.get(it.product_id, 0) + it.qty_shipped
+            elif period_start <= d.doc_date < next_period_start:
+                out_period[it.product_id] = out_period.get(it.product_id, 0) + it.qty_shipped
+                prod = prod_map.get(it.product_id)
+                movements.append({
+                    "date": str(d.doc_date),
+                    "doc_no": d.doc_no,
+                    "movement_type": f"จ่ายออก ({d.slip_type})",
+                    "product_id": it.product_id,
+                    "sku": prod.sku if prod else "-",
+                    "product_name": it.product_name,
+                    "qty_in": 0,
+                    "qty_out": it.qty_shipped,
+                    "note": f"ส่งมอบ: {d.customer_name} ({d.invoice_doc_no})",
+                })
+
+    movements.sort(key=lambda x: (x["date"], x["doc_no"]), reverse=True)
+
+    summary = []
+    total_stock_value = Decimal("0.00")
+    total_opening_qty = 0
+    total_closing_qty = 0
+    for p in products:
+        opening_bal = max(0, p.opening_stock + in_before.get(p.id, 0) - out_before.get(p.id, 0))
+        p_in = in_period.get(p.id, 0)
+        p_out = out_period.get(p.id, 0)
+        closing_bal = max(0, opening_bal + p_in - p_out)
+        val = (p.price * closing_bal).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        total_stock_value += val
+        total_opening_qty += opening_bal
+        total_closing_qty += closing_bal
+        summary.append({
+            "product_id": p.id,
+            "sku": p.sku,
+            "name": p.name,
+            "category": p.category,
+            "unit": p.unit,
+            "price": p.price,
+            "opening_stock": opening_bal,
+            "total_in": p_in,
+            "total_out": p_out,
+            "closing_stock": closing_bal,
+            "good_stock": p.good_stock,
+            "damaged_stock": p.damaged_stock,
+            "stock_value": val,
+        })
+
+    return {
+        "year": target_year,
+        "month": target_month,
+        "total_stock_value": total_stock_value,
+        "total_opening_qty": total_opening_qty,
+        "total_in_qty": sum(in_period.values()),
+        "total_out_qty": sum(out_period.values()),
+        "total_closing_qty": total_closing_qty,
+        "total_damaged_qty": sum(p.damaged_stock for p in products),
+        "summary": summary,
+        "movements": movements,
+    }
+
+
+@app.get("/api/reports/export-excel")
+def export_reports_excel(
+    session: SessionDep,
+    year: int | None = None,
+    month: int | None = None,
+):
+    target_year = year or date.today().year
+    summary = get_sales_summary(session=session, year=target_year)
+    stock_report = get_stock_movement_report(session=session, year=target_year, month=month)
+
+    wb = Workbook()
+
+    # Sheet 1: ยอดขายรายเดือน & YoY
+    ws1 = wb.active
+    ws1.title = "1_ยอดขาย_YoY"
+    ws1.append([
+        "เดือน",
+        f"ยอดขายปี {target_year} (บาท)",
+        f"ยอดขายปี {target_year - 1} (บาท)",
+        "ผลต่างรายปี (บาท)",
+        f"จำนวนใบเสร็จ ({target_year})",
+    ])
+    for row in summary["monthly_sales"]:
+        cur_val = float(row["current_year_total"])
+        prev_val = float(row["previous_year_total"])
+        ws1.append([row["month_name"], cur_val, prev_val, cur_val - prev_val, row["receipt_count"]])
+
+    # Sheet 2: สรุปยอดคงเหลือและเคลื่อนไหวสต็อกรายสินค้า
+    ws2 = wb.create_sheet("2_สรุปสต็อก_In_Out")
+    ws2.append([
+        "SKU", "ชื่อสินค้า", "หมวดหมู่", "หน่วยนับ", "ราคาส่ง",
+        "ยอดยกมาต้นงวด", "รับเข้าในงวด (+)", "จ่ายออกในงวด (-)", "คงเหลือปลายงวด", "ชำรุดปัจจุบัน", "มูลค่าคงเหลือปลายงวด (บาท)",
+    ])
+    for row in stock_report["summary"]:
+        ws2.append([
+            row["sku"],
+            row["name"],
+            row["category"],
+            row["unit"],
+            float(row["price"]),
+            row["opening_stock"],
+            row["total_in"],
+            row["total_out"],
+            row["closing_stock"],
+            row["damaged_stock"],
+            float(row["stock_value"]),
+        ])
+
+    # Sheet 3: ประวัติสต็อกมูฟเมนต์รายรายการ (Stock Card)
+    ws3 = wb.create_sheet("3_สต็อกมูฟเมนต์_รายวัน")
+    ws3.append(["วันที่", "เลขที่เอกสาร", "ประเภท", "SKU", "ชื่อสินค้า", "รับเข้า (+)", "จ่ายออก (-)", "หมายเหตุ / ลูกค้า"])
+    for mv in stock_report["movements"]:
+        ws3.append([
+            mv["date"],
+            mv["doc_no"],
+            mv["movement_type"],
+            mv["sku"],
+            mv["product_name"],
+            mv["qty_in"],
+            mv["qty_out"],
+            mv["note"],
+        ])
+
+    # Sheet 4: ลูกหนี้ค้างชำระ
+    ws4 = wb.create_sheet("4_ลูกหนี้ค้างชำระ")
+    ws4.append(["เลขที่ INV", "PO ลูกค้า", "ลูกค้าองค์กร", "วันที่", "ครบกำหนด", "ยอดรวม", "ชำระแล้ว", "ค้างชำระ", "สถานะชำระ"])
+    for inv in session.exec(select(Invoice).order_by(Invoice.id.desc())).all():
+        ws4.append([
+            inv.doc_no,
+            inv.po_no,
+            inv.customer_name,
+            str(inv.doc_date),
+            str(inv.due_date),
+            float(inv.total_amount),
+            float(inv.paid_amount),
+            float(inv.remaining_balance),
+            inv.payment_status,
+        ])
+
+    buf = BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    filename = f"nongmook_reports_{target_year}.xlsx"
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )

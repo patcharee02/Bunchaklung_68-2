@@ -4,6 +4,7 @@ import {
   BarChart3,
   Boxes,
   CheckCircle2,
+  Download,
   Edit3,
   Eye,
   FileCheck2,
@@ -29,6 +30,7 @@ import { ROLE_ALLOWED_VIEWS } from '../../data/mockData';
 import { ErpView } from '../../types';
 import { ErpModals, ErpModalState } from './ErpModals';
 import { ProductDetailModal } from './ProductDetailModal';
+import { exportAllReportsExcel, exportSingleReportExcel } from '../../utils/exportExcel';
 
 export const ErpPortal: React.FC = () => {
   const {
@@ -49,6 +51,7 @@ export const ErpPortal: React.FC = () => {
   const [detailProductId, setDetailProductId] = useState<number | null>(null);
   const [deliveryFilter, setDeliveryFilter] = useState<string>('ALL');
   const [reportTab, setReportTab] = useState<'sales' | 'stock' | 'ar'>('sales');
+  const [reportYear, setReportYear] = useState<number>(2026);
 
   const staffUser = state.currentUser?.type === 'STAFF' ? state.currentUser : null;
   const role = staffUser?.role || 'ADMIN';
@@ -718,32 +721,156 @@ export const ErpPortal: React.FC = () => {
           {/* 10. REPORTS */}
           {erpView === 'reports' && (
             <div className="space-y-4">
-              <div className="flex gap-2">
-                {[
-                  { id: 'sales', label: '1. รายงานยอดขายและใบเสร็จ' },
-                  { id: 'stock', label: '2. รายงานความเคลื่อนไหวสต็อก' },
-                  { id: 'ar', label: '3. รายงานลูกหนี้ค้างชำระ' },
-                ].map((tab) => (
+              <div className="flex flex-wrap justify-between items-center gap-3">
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { id: 'sales', label: '1. รายงานยอดขายและใบเสร็จ' },
+                    { id: 'stock', label: '2. รายงานความเคลื่อนไหวสต็อก' },
+                    { id: 'ar', label: '3. รายงานลูกหนี้ค้างชำระ' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setReportTab(tab.id as 'sales' | 'stock' | 'ar')}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+                        reportTab === tab.id
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2">
                   <button
-                    key={tab.id}
-                    onClick={() => setReportTab(tab.id as 'sales' | 'stock' | 'ar')}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-                      reportTab === tab.id
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
+                    type="button"
+                    onClick={() => exportSingleReportExcel(reportTab, state, reportYear)}
+                    className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 transition"
                   >
-                    {tab.label}
+                    <Download className="w-3.5 h-3.5" /> Export หมวดนี้ (.xlsx)
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => exportAllReportsExcel(state, reportYear)}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 shadow-sm transition"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" /> Export ทั้ง 3 หมวด (.xlsx)
+                  </button>
+                </div>
               </div>
               <div className="bg-white p-5 rounded-2xl border border-slate-200 text-xs">
-                {reportTab === 'sales' && (
-                  <div className="space-y-2">
-                    <div className="font-bold text-sm">สรุปยอดรับชำระทั้งหมด: ฿{totalRevenue.toLocaleString()}</div>
-                    <p className="text-slate-500">จำนวนใบเสร็จรับเงินที่ออกแล้วทั้งหมด {state.receipts.length} ฉบับ</p>
-                  </div>
-                )}
+                {reportTab === 'sales' && (() => {
+                  const monthNames = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+                  const prevYear = reportYear - 1;
+                  const availableYears = Array.from(
+                    new Set([
+                      2026,
+                      2025,
+                      ...state.receipts.map((r) => new Date(r.date).getFullYear()).filter((y) => !isNaN(y)),
+                    ])
+                  ).sort((a, b) => b - a);
+
+                  const monthlyRows = monthNames.map((name, idx) => {
+                    const m = idx + 1;
+                    const curRecs = state.receipts.filter((r) => {
+                      const d = new Date(r.date);
+                      return d.getFullYear() === reportYear && d.getMonth() + 1 === m;
+                    });
+                    const prevRecs = state.receipts.filter((r) => {
+                      const d = new Date(r.date);
+                      return d.getFullYear() === prevYear && d.getMonth() + 1 === m;
+                    });
+                    return {
+                      month: m,
+                      name,
+                      curTotal: curRecs.reduce((s, r) => s + r.amountPaid, 0),
+                      prevTotal: prevRecs.reduce((s, r) => s + r.amountPaid, 0),
+                      count: curRecs.length,
+                    };
+                  });
+
+                  const curYearTotal = monthlyRows.reduce((s, r) => s + r.curTotal, 0);
+                  const prevYearTotal = monthlyRows.reduce((s, r) => s + r.prevTotal, 0);
+                  const yoyDiff = curYearTotal - prevYearTotal;
+                  const yoyPct = prevYearTotal > 0 ? ((yoyDiff / prevYearTotal) * 100).toFixed(1) : null;
+
+                  return (
+                    <div className="space-y-5">
+                      <div className="flex flex-wrap justify-between items-center gap-3 pb-3 border-b border-slate-100">
+                        <div className="space-y-1">
+                          <div className="font-bold text-sm">สรุปยอดรับชำระทั้งหมด: ฿{totalRevenue.toLocaleString()}</div>
+                          <p className="text-slate-500">จำนวนใบเสร็จรับเงินที่ออกแล้วทั้งหมด {state.receipts.length} ฉบับ</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-slate-600 font-semibold">เลือกปีเปรียบเทียบ:</span>
+                          <select
+                            value={reportYear}
+                            onChange={(e) => setReportYear(Number(e.target.value))}
+                            className="border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold bg-white text-slate-800"
+                          >
+                            {availableYears.map((y) => (
+                              <option key={y} value={y}>
+                                ปี {y} (เทียบ {y - 1})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Yearly Comparison Cards */}
+                      <div className="grid sm:grid-cols-3 gap-3">
+                        <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                          <div className="text-[11px] font-bold text-emerald-800">ยอดขายรวมปี {reportYear}</div>
+                          <div className="text-xl font-black text-emerald-950 mt-1">฿{curYearTotal.toLocaleString()}</div>
+                        </div>
+                        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                          <div className="text-[11px] font-bold text-slate-600">ยอดขายรวมปี {prevYear}</div>
+                          <div className="text-xl font-black text-slate-800 mt-1">฿{prevYearTotal.toLocaleString()}</div>
+                        </div>
+                        <div className="p-4 rounded-xl bg-sky-50/70 border border-sky-200">
+                          <div className="text-[11px] font-bold text-sky-800">เปรียบเทียบรายปี (YoY)</div>
+                          <div className={`text-xl font-black mt-1 ${yoyDiff >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                            {yoyDiff >= 0 ? '+' : ''}฿{yoyDiff.toLocaleString()}
+                            {yoyPct !== null && (
+                              <span className="text-xs ml-1.5 font-bold">({yoyDiff >= 0 ? '+' : ''}{yoyPct}%)</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Monthly Breakdown Table */}
+                      <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                            <tr>
+                              <th className="py-2.5 px-3">เดือน</th>
+                              <th className="py-2.5 px-3 text-right">ยอดขายปี {reportYear}</th>
+                              <th className="py-2.5 px-3 text-right">ยอดขายปี {prevYear}</th>
+                              <th className="py-2.5 px-3 text-right">ผลต่างรายปี</th>
+                              <th className="py-2.5 px-3 text-center">จำนวนใบเสร็จ ({reportYear})</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {monthlyRows.map((row) => {
+                              const diff = row.curTotal - row.prevTotal;
+                              return (
+                                <tr key={row.month} className="hover:bg-slate-50">
+                                  <td className="py-2 px-3 font-bold text-slate-800">{row.name}</td>
+                                  <td className="py-2 px-3 text-right font-bold text-emerald-700">฿{row.curTotal.toLocaleString()}</td>
+                                  <td className="py-2 px-3 text-right text-slate-600">฿{row.prevTotal.toLocaleString()}</td>
+                                  <td className={`py-2 px-3 text-right font-semibold ${diff > 0 ? 'text-emerald-700' : diff < 0 ? 'text-rose-600' : 'text-slate-400'}`}>
+                                    {diff > 0 ? `+฿${diff.toLocaleString()}` : diff < 0 ? `-฿${Math.abs(diff).toLocaleString()}` : '-'}
+                                  </td>
+                                  <td className="py-2 px-3 text-center font-mono">{row.count}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })()}
                 {reportTab === 'stock' && (
                   <div className="space-y-2">
                     <div className="font-bold text-sm">

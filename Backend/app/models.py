@@ -320,6 +320,10 @@ class QuotationCreate(SQLModel):
     items: list[QuotationItemCreate]
 
 
+class ConvertQuotationRequest(SQLModel):
+    payment_term: Literal["FULL_PREPAID", "SPLIT_DEPOSIT", "CREDIT_POSTPAID"] = "FULL_PREPAID"
+
+
 class DeliveryCreate(SQLModel):
     invoice_id: int
     qty_shipped: int = Field(gt=0)
@@ -334,3 +338,8 @@ class ReceiptCreate(SQLModel):
     amount_paid: Decimal = Field(gt=0)
     payment_method: str
     slip_ref: str = ""
+
+
+class DamagedResolveRequest(SQLModel):
+    return_to_good_qty: int = Field(default=0, ge=0)
+    dispose_qty: int = Field(default=0, ge=0)

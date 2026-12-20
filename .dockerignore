@@ -1,0 +1,14 @@
+.git
+.gitignore
+.venv
+Backend/.venv
+Backend/__pycache__
+Backend/.env
+Backend/*.db
+frontend/node_modules
+frontend/dist
+Mockup
+pgdata
+*.docx
+*.pdf
+*.log

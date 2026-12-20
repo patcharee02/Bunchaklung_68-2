@@ -1,0 +1,61 @@
+# ระบบบริหารจัดการคลังสินค้าและเอกสารขาย — ร้าน Nongmook (Nongmook Stationery ERP)
+name: Nongmook-stationery-erp
+
+services:
+  app-db:
+    container_name: Nongmook-erp-db
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=${DB_NAME:-Nongmook_erp}
+      - POSTGRES_USER=${DB_USER:-Nongmook_admin}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-1234}
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data/pgdata
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U ${DB_USER:-Nongmook_admin} -d ${DB_NAME:-Nongmook_erp}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app-backend:
+    container_name: Nongmook-erp-backend
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg://${DB_USER:-Nongmook_admin}:${DB_PASSWORD:-1234}@app-db:5432/${DB_NAME:-Nongmook_erp}
+      - SECRET_KEY=${SECRET_KEY:-Nongmook-erp-secret-key-change-in-production}
+    depends_on:
+      app-db:
+        condition: service_healthy
+
+  app-frontend:
+    container_name: Nongmook-erp-frontend
+    restart: unless-stopped
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    volumes:
+      - ./react_nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "3000:80"
+    depends_on:
+      - app-backend
+
+  reverse_proxy:
+    image: nginx:alpine
+    container_name: Nongmook-erp-proxy
+    restart: unless-stopped
+    volumes:
+      - ./proxy_params.conf:/etc/nginx/proxy_params:ro
+      - ./nginx_default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app-backend
+      - app-frontend
+    ports:
+      - "9000:9000"
